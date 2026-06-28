@@ -4,3 +4,8 @@ out
 wandb
 trained_models/transformer*
 tl_out
+logs/
+downloads/
+.qoder/
+*.zip
+requirements_day1_no_torch.txt

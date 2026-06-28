@@ -1,4 +1,5 @@
 import numpy as np
+import os
 import pandas as pd
 import polars as pl
 import torch
@@ -39,7 +40,12 @@ class PreprocessingMixin:
     @staticmethod
     def _encode_text_feature(text_feat, model=None):
         if model is None:
-            model = SentenceTransformer("sentence-transformers/sentence-t5-xxl")
+            model = SentenceTransformer(
+                os.environ.get(
+                    "SENTENCE_TRANSFORMER_MODEL",
+                    "sentence-transformers/sentence-t5-xxl",
+                )
+            )
         embeddings = model.encode(
             batch_size=2,
             sentences=text_feat,

@@ -323,7 +323,10 @@ class EncoderDecoderRetrievalModel(nn.Module):
 
         generated = None  # [B, k, h] grows with each hierarchy step
         log_probas = 0
-        past_kv = EncoderDecoderCache(DynamicCache(), DynamicCache())
+        # Generation depth is only the number of semantic-ID hierarchies, so
+        # disabling the decoder KV cache keeps generation robust across
+        # transformers cache API versions with negligible debug-time overhead.
+        past_kv = None
 
         for h in range(self.num_hierarchies):
             if generated is not None:
@@ -333,12 +336,12 @@ class EncoderDecoderRetrievalModel(nn.Module):
                 cur_enc, cur_mask = enc_out, enc_mask
                 squeezed = None
 
-            dec_out, past_kv = self.decoder_forward_pass(
+            dec_out = self.decoder_forward_pass(
                 future_ids=squeezed,
                 encoder_output=cur_enc,
                 attention_mask_for_encoder=cur_mask,
-                use_cache=True,
-                past_key_values=past_kv,
+                use_cache=False,
+                past_key_values=None,
             )
 
             probas = F.softmax(self.decoder_mlp[h](dec_out[:, -1, :]), dim=-1)
@@ -357,7 +360,7 @@ class EncoderDecoderRetrievalModel(nn.Module):
                     -1
                 )  # [B, k, 1]
                 log_probas = scores[:, :k]
-                past_kv = EncoderDecoderCache(DynamicCache(), DynamicCache())
+                past_kv = None
             else:
                 prev = generated.reshape(-1, h).repeat_interleave(n_cands, dim=0)
                 prefix = torch.cat([prev, samples.reshape(-1, 1)], dim=1)
@@ -377,7 +380,8 @@ class EncoderDecoderRetrievalModel(nn.Module):
                     parent_beam_idx
                     + torch.arange(B, device=parent_beam_idx.device).unsqueeze(1) * k
                 ).flatten()
-                past_kv.reorder_cache(parent_global)
+                if past_kv is not None:
+                    past_kv.reorder_cache(parent_global)
 
                 parent_ids = torch.gather(
                     generated, 1, parent_beam_idx.unsqueeze(-1).expand(-1, -1, h)
