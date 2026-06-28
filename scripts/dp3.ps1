@@ -6,17 +6,11 @@ param(
         "status",
         "gpu",
         "disk",
-        "install-no-torch",
-        "repair-python",
-        "fix-transformers",
-        "fix-numpy",
-        "clean-python-packages",
         "download-sentence-t5",
         "eval-smoke",
         "full-eval",
         "run-debug",
         "tail-status",
-        "tail-install",
         "tail-debug"
     )]
     [string]$Action = "status",
@@ -47,6 +41,14 @@ function Pull-Files {
 
     ssh $RemoteHost "mkdir -p '$RemoteRoot/logs'" | Out-Null
     scp "${RemoteHost}:$RemoteRoot/reproduce_log.md" (Join-Path $LocalRoot "reproduce_log.md")
+    ssh $RemoteHost "test -f '$RemoteRoot/project_plan.md'" | Out-Null
+    if ($LASTEXITCODE -eq 0) {
+        scp "${RemoteHost}:$RemoteRoot/project_plan.md" (Join-Path $LocalRoot "project_plan.md")
+    }
+    ssh $RemoteHost "test -f '$RemoteRoot/code_reading_notes.md'" | Out-Null
+    if ($LASTEXITCODE -eq 0) {
+        scp "${RemoteHost}:$RemoteRoot/code_reading_notes.md" (Join-Path $LocalRoot "code_reading_notes.md")
+    }
     scp "${RemoteHost}:$RemoteRoot/configs/decoder_amazon_debug.gin" (Join-Path $LocalRoot "configs\decoder_amazon_debug.gin")
     scp -r "${RemoteHost}:$RemoteRoot/logs/." (Join-Path $LocalRoot "logs")
 }
@@ -68,31 +70,6 @@ switch ($Action) {
     }
     "disk" {
         Invoke-Remote "df -h && du -sh . logs dataset out 2>/dev/null || true"
-    }
-    "install-no-torch" {
-        Push-Files
-        Invoke-Remote "bash scripts/remote/day1_install_no_torch.sh"
-        Pull-Files
-    }
-    "repair-python" {
-        Push-Files
-        Invoke-Remote "bash scripts/remote/day1_repair_python.sh"
-        Pull-Files
-    }
-    "fix-transformers" {
-        Push-Files
-        Invoke-Remote "bash scripts/remote/day1_fix_transformers.sh"
-        Pull-Files
-    }
-    "fix-numpy" {
-        Push-Files
-        Invoke-Remote "bash scripts/remote/day1_fix_numpy.sh"
-        Pull-Files
-    }
-    "clean-python-packages" {
-        Push-Files
-        Invoke-Remote "bash scripts/remote/day1_clean_python_packages.sh"
-        Pull-Files
     }
     "download-sentence-t5" {
         Push-Files
@@ -116,9 +93,6 @@ switch ($Action) {
     }
     "tail-status" {
         Invoke-Remote "tail -n $TailLines logs/day1_status.log"
-    }
-    "tail-install" {
-        Invoke-Remote "tail -n $TailLines logs/day1_install_no_torch.log"
     }
     "tail-debug" {
         Invoke-Remote "tail -n $TailLines logs/day1_decoder_debug.log"

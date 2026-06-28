@@ -12,9 +12,25 @@ Write-Host "Sync from $LocalRoot"
 ssh $RemoteHost "mkdir -p '$RemoteRoot/scripts/remote' '$RemoteRoot/configs' '$RemoteRoot/logs' '$RemoteRoot/results'"
 
 scp (Join-Path $LocalRoot ".gitignore") "${RemoteHost}:$RemoteRoot/.gitignore"
+
+@(
+    "reproduce_log.md",
+    "project_plan.md",
+    "code_reading_notes.md"
+) | ForEach-Object {
+    $Path = Join-Path $LocalRoot $_
+    if (Test-Path $Path) {
+        scp $Path "${RemoteHost}:$RemoteRoot/$_"
+    }
+}
+
 scp (Join-Path $LocalRoot "configs\decoder_amazon_debug.gin") "${RemoteHost}:$RemoteRoot/configs/decoder_amazon_debug.gin"
-scp (Join-Path $LocalRoot "reproduce_log.md") "${RemoteHost}:$RemoteRoot/reproduce_log.md"
-scp (Join-Path $LocalRoot "results\decoder_eval_results.md") "${RemoteHost}:$RemoteRoot/results/decoder_eval_results.md"
+
+$EvalResult = Join-Path $LocalRoot "results\decoder_eval_results.md"
+if (Test-Path $EvalResult) {
+    scp $EvalResult "${RemoteHost}:$RemoteRoot/results/decoder_eval_results.md"
+}
+
 scp (Join-Path $LocalRoot "data\preprocessing.py") "${RemoteHost}:$RemoteRoot/data/preprocessing.py"
 scp (Join-Path $LocalRoot "modules\model.py") "${RemoteHost}:$RemoteRoot/modules/model.py"
 
