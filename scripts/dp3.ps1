@@ -7,10 +7,12 @@ param(
         "gpu",
         "disk",
         "download-sentence-t5",
+        "inspect-data",
         "eval-smoke",
         "full-eval",
         "run-debug",
         "tail-status",
+        "tail-inspect",
         "tail-debug"
     )]
     [string]$Action = "status",
@@ -76,6 +78,11 @@ switch ($Action) {
         Invoke-Remote "bash scripts/remote/day1_download_sentence_t5.sh"
         Pull-Files
     }
+    "inspect-data" {
+        Push-Files
+        Invoke-Remote "bash scripts/remote/day2_inspect_data.sh"
+        Pull-Files
+    }
     "eval-smoke" {
         Push-Files
         Invoke-Remote "bash scripts/remote/day2_eval_smoke.sh"
@@ -93,6 +100,9 @@ switch ($Action) {
     }
     "tail-status" {
         Invoke-Remote "tail -n $TailLines logs/day1_status.log"
+    }
+    "tail-inspect" {
+        Invoke-Remote "tail -n $TailLines logs/day2_inspect_data.log"
     }
     "tail-debug" {
         Invoke-Remote "tail -n $TailLines logs/day1_decoder_debug.log"
